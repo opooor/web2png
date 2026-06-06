@@ -1,0 +1,10 @@
+{
+    "port": 8964,
+    "host": "0.0.0.0",
+    "screenshot_timeout": 30,
+    "max_cache_size_gb": 5,
+    "max_image_size_mb": 10,
+    "default_width": 1024,
+    "default_height": 758,
+    "default_grayscale": 16
+}
