@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-ink 网页抓图工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: relative;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100vw;
+            max-width: 100%;
+        }
+        .header h1 {
+            font-size: 28px;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: rgba(255,255,255,0.85);
+            font-size: 14px;
+        }
+        .help-btn {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 6px;
+            padding: 4px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        .help-btn:hover {
+            background: rgba(255,255,255,0.35);
+        }
+        .panel {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #2c3e50;
+            border-left: 4px solid #3498db;
+            padding-left: 12px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #555;
+            font-size: 14px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-primary:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #555;
+            margin-left: 10px;
+        }
+        .btn-secondary:hover {
+            background: #d5dbdb;
+        }
+        .preview-area {
+            min-height: 200px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fafafa;
+        }
+        .preview-area img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+        .preview-placeholder {
+            color: #999;
+            text-align: center;
+            padding: 40px;
+        }
+        .error-box {
+            background: #fdf2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 12px;
+            color: #dc2626;
+            font-size: 14px;
+        }
+        .success-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 12px;
+            color: #16a34a;
+            font-size: 14px;
+        }
+        .info-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 12px;
+            color: #2563eb;
+            font-size: 14px;
+        }
+        .share-link {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            color: #495057;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .meta-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .meta-item {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .meta-item .label {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        .meta-item .value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>E-ink 网页抓图工具</h1>
+            <p>专为16级灰度墨水屏优化的网页截图服务</p>
+            <button class="help-btn" onclick="toggleHelp()">使用帮助</button>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">配置参数</div>
+            <div class="form-group">
+                <label for="url">网页URL</label>
+                <input type="url" id="url" placeholder="https://example.com" value="https://news.ycombinator.com">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="width">宽度 (px)</label>
+                    <input type="number" id="width" value="1024" min="100" max="4096">
+                </div>
+                <div class="form-group">
+                    <label for="height">高度 (px)</label>
+                    <input type="number" id="height" value="758" min="100" max="4096">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="grayscale">灰度级别</label>
+                    <select id="grayscale">
+                        <option value="16" selected>16级（推荐）</option>
+                        <option value="8">8级</option>
+                        <option value="4">4级</option>
+                        <option value="2">2级（纯黑白）</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dither">抖动算法</label>
+                    <select id="dither">
+                        <option value="none">无抖动</option>
+                        <option value="ordered" selected>有序抖动（Bayer，推荐）</option>
+                        <option value="fs">Floyd-Steinberg 抖动</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="mode">截图模式</label>
+                    <select id="mode" onchange="toggleSelector()">
+                        <option value="viewport" selected>视口截图</option>
+                        <option value="full">整页截图</option>
+                        <option value="element">元素截图</option>
+                        <option value="page">分页截图</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" id="selectorGroup" style="display: none;">
+                <label for="selector">CSS 选择器（如: #header, .main-content）</label>
+                <input type="text" id="selector" placeholder="body">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="format">输出格式</label>
+                    <select id="format">
+                        <option value="png" selected>PNG</option>
+                        <option value="jpg">JPG</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="quality">JPG质量 (1-100)</label>
+                    <input type="number" id="quality" value="85" min="1" max="100">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="filenameType">文件名规则</label>
+                    <select id="filenameType">
+                        <option value="auto">默认（Hash）</option>
+                        <option value="time">时间戳（时分秒毫秒）</option>
+                        <option value="domain" selected>域名命名（推荐）</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" style="margin-top: 16px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: normal; color: #555;">
+                    <input type="checkbox" id="noCache" style="width: auto;">
+                    不使用缓存（强制重新截图，适合日历等即时信息）
+                </label>
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn btn-primary" id="generateBtn" onclick="generateScreenshot()">
+                    生成截图
+                </button>
+                <button class="btn btn-secondary" onclick="copyShareLink()">
+                    复制分享链接
+                </button>
+            </div>
+            <div id="shareLink" class="share-link" style="display: none;"></div>
+            <div id="message"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">预览</div>
+            <div class="preview-area" id="previewArea">
+                <div class="preview-placeholder">
+                    <p>点击"生成截图"按钮预览结果</p>
+                </div>
+            </div>
+            <div class="meta-info" id="metaInfo" style="display: none;">
+                <div class="meta-item">
+                    <div class="label">格式</div>
+                    <div class="value" id="metaFormat">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">大小</div>
+                    <div class="value" id="metaSize">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">分辨率</div>
+                    <div class="value" id="metaResolution">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">灰度</div>
+                    <div class="value" id="metaGrayscale">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">抖动</div>
+                    <div class="value" id="metaDither">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">文件名</div>
+                    <div class="value" id="metaFilename" style="font-size: 11px; word-break: break-all;">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">耗时</div>
+                    <div class="value" id="metaTime">-</div>
+                </div>
+                <div class="meta-item">
+                    <div class="label">缓存</div>
+                    <div class="value" id="metaCached">-</div>
+                </div>
+            </div>
+            <div style="margin-top: 16px; text-align: center;">
+                <a id="downloadLink" class="btn btn-primary" style="display: none;" download>
+                    下载图片
+                </a>
+            </div>
+        </div>
+
+        <div class="panel" id="helpPanel" style="display: none;">
+            <div class="panel-title">使用帮助 <span style="font-size: 13px; font-weight: normal; cursor: pointer; float: right;" onclick="toggleHelp()">[关闭]</span></div>
+            <div style="line-height: 1.8; color: #444;">
+                <h3 style="color: #2c3e50; margin-top: 0;">基本使用</h3>
+                <ol>
+                    <li>在「网页URL」输入框中填入目标网页地址</li>
+                    <li>根据需要调整分辨率、灰度级别、抖动算法等参数</li>
+                    <li>点击「生成截图」按钮，等待处理完成</li>
+                    <li>预览区显示截图结果，点击「下载截图」保存图片</li>
+                    <li>点击「复制分享链接」可获取可直接下载的URL</li>
+                </ol>
+
+                <h3 style="color: #2c3e50;">参数说明</h3>
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px;">
+                    <tr style="background: #f5f7fa;"><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">宽度/高度</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;">输出图片分辨率，建议与墨水屏分辨率一致（如 1024×758）</td></tr>
+                    <tr><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">灰度级别</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;">16级适合大多数E-ink屏幕；2级为纯黑白，适合文字为主的页面</td></tr>
+                    <tr style="background: #f5f7fa;"><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">抖动算法</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;"><b>有序抖动（Bayer）</b>：推荐，规律点阵适合E-ink；<b>Floyd-Steinberg</b>：细节更丰富但有颗粒感；<b>无抖动</b>：色阶断层明显</td></tr>
+                    <tr><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">截图模式</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;">视口（当前窗口）、整页（完整网页）、元素（指定CSS选择器）、分页（按高度切割）</td></tr>
+                    <tr style="background: #f5f7fa;"><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">文件名规则</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;"><b>域名命名</b>：如 qq.com 截图命名为 qqcombody.png；<b>时间戳</b>：如 143052123.png；<b>默认</b>：Hash值</td></tr>
+                    <tr><td style="padding: 6px 10px; border: 1px solid #e0e0e0; font-weight: bold;">不使用缓存</td><td style="padding: 6px 10px; border: 1px solid #e0e0e0;">勾选后强制重新截图，适合日历、实时数据等即时更新的页面</td></tr>
+                </table>
+
+                <h3 style="color: #2c3e50;">API 调用</h3>
+                <p>所有参数均可通过 URL 传递，方便集成到其他应用：</p>
+                <code style="display: block; background: #f5f7fa; padding: 10px; border-radius: 4px; font-size: 12px; word-break: break-all; margin-bottom: 8px;">
+                    /api/screenshot?url=URL&width=1024&height=758&grayscale=16&dither=ordered&mode=viewport&format=png&quality=85&filename=domain&no_cache=false
+                </code>
+
+                <h3 style="color: #2c3e50;">文件名覆盖规则</h3>
+                <ul>
+                    <li><b>域名模式</b>：从URL提取域名 + 截图模式。如 <code>https://qq.com</code> 视口截图 → <code>qqcombody.png</code>；元素截图选择器为 <code>#header</code> → <code>qqcomheader.png</code></li>
+                    <li><b>时间戳模式</b>：使用截图时的时分秒毫秒，如 <code>143052123.png</code></li>
+                    <li>同名文件自动覆盖旧文件</li>
+                </ul>
+
+                <h3 style="color: #2c3e50;">使用技巧</h3>
+                <ul>
+                    <li>截取文字为主的页面时，建议使用 2级灰度 + 无抖动，获得最清晰的文字效果</li>
+                    <li>截取含图片/渐变的页面时，建议使用 16级灰度 + Bayer有序抖动</li>
+                    <li>「复制分享链接」可在 Kindle、Boox 等设备的浏览器中直接打开下载</li>
+                    <li>分页模式下，长网页会按指定高度自动切割为多张图片</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>E-ink Screenshot Tool | 轻量级网页抓图工具 | 支持NAS/PC/服务器部署</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleHelp() {
+            const panel = document.getElementById('helpPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleSelector() {
+            const mode = document.getElementById('mode').value;
+            const selectorGroup = document.getElementById('selectorGroup');
+            selectorGroup.style.display = mode === 'element' ? 'block' : 'none';
+        }
+
+        function getParams() {
+            const params = {
+                url: document.getElementById('url').value,
+                width: document.getElementById('width').value,
+                height: document.getElementById('height').value,
+                grayscale: document.getElementById('grayscale').value,
+                dither: document.getElementById('dither').value,
+                mode: document.getElementById('mode').value,
+                format: document.getElementById('format').value,
+                quality: document.getElementById('quality').value,
+                filename: document.getElementById('filenameType').value
+            };
+            const selector = document.getElementById('selector').value.trim();
+            if (selector) {
+                params.selector = selector;
+            }
+            if (document.getElementById('noCache').checked) {
+                params.no_cache = 'true';
+            }
+            return params;
+        }
+
+        function buildApiUrl(params, download) {
+            let url = `/api/screenshot?url=${encodeURIComponent(params.url)}`;
+            url += `&width=${params.width}&height=${params.height}`;
+            url += `&grayscale=${params.grayscale}&dither=${params.dither}&mode=${params.mode}`;
+            url += `&format=${params.format}&quality=${params.quality}`;
+            if (params.filename && params.filename !== 'auto') url += `&filename=${params.filename}`;
+            if (params.no_cache) url += '&no_cache=true';
+            if (params.selector) url += `&selector=${encodeURIComponent(params.selector)}`;
+            if (download) url += '&download=true';
+            return url;
+        }
+
+        function updateShareLink() {
+            const params = getParams();
+            const shareUrl = window.location.origin + buildApiUrl(params, true);
+            const shareDiv = document.getElementById('shareLink');
+            shareDiv.textContent = shareUrl;
+            shareDiv.style.display = 'block';
+        }
+
+        function copyShareLink() {
+            updateShareLink();
+            const shareUrl = document.getElementById('shareLink').textContent;
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                showMessage('分享链接已复制到剪贴板', 'success');
+            }).catch(() => {
+                showMessage('复制失败，请手动复制', 'error');
+            });
+        }
+
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.className = type === 'error' ? 'error-box' : type === 'success' ? 'success-box' : 'info-box';
+            msgDiv.textContent = text;
+            msgDiv.style.display = 'block';
+        }
+
+        function clearMessage() {
+            const msgDiv = document.getElementById('message');
+            msgDiv.style.display = 'none';
+            msgDiv.textContent = '';
+        }
+
+        function setLoading(loading) {
+            const btn = document.getElementById('generateBtn');
+            const preview = document.getElementById('previewArea');
+            if (loading) {
+                btn.disabled = true;
+                btn.textContent = '处理中...';
+                preview.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>正在截图处理中...</p></div>';
+            } else {
+                btn.disabled = false;
+                btn.textContent = '生成截图';
+            }
+        }
+
+        async function generateScreenshot() {
+            clearMessage();
+            setLoading(true);
+            updateShareLink();
+
+            const params = getParams();
+            const apiUrl = buildApiUrl(params, false);
+
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (!data.success) {
+                    const error = data.error;
+                    let msg = error.message;
+                    if (error.details) {
+                        const details = Object.entries(error.details).map(([k, v]) => `${k}: ${v}`).join('; ');
+                        msg += ` (${details})`;
+                    }
+                    if (error.suggestion) {
+                        msg += ` - ${error.suggestion}`;
+                    }
+                    showMessage(msg, 'error');
+                    setLoading(false);
+                    return;
+                }
+
+                // 显示结果
+                const result = data.data;
+                const imageUrl = result.image_url + '?t=' + Date.now();
+                
+                const preview = document.getElementById('previewArea');
+                preview.innerHTML = `<img src="${imageUrl}" alt="截图结果" onload="document.getElementById('downloadLink').style.display='inline-block'">`;
+
+                // 更新元信息
+                document.getElementById('metaFormat').textContent = result.format.toUpperCase();
+                document.getElementById('metaSize').textContent = result.size_kb + ' KB';
+                document.getElementById('metaResolution').textContent = `${result.resolution.width}x${result.resolution.height}`;
+                document.getElementById('metaGrayscale').textContent = result.grayscale + '级';
+                const ditherNames = { 'none': '无', 'fs': 'Floyd-Steinberg', 'ordered': 'Bayer有序' };
+                document.getElementById('metaDither').textContent = ditherNames[result.dither] || result.dither;
+                document.getElementById('metaFilename').textContent = result.filename || '-';
+                document.getElementById('metaTime').textContent = result.processing_time_ms + 'ms';
+                document.getElementById('metaCached').textContent = result.cached ? '命中' : '未命中';
+                document.getElementById('metaInfo').style.display = 'grid';
+
+                // 更新下载链接
+                const downloadLink = document.getElementById('downloadLink');
+                downloadLink.href = buildApiUrl(params, true);
+                downloadLink.download = result.filename || `screenshot.${result.format}`;
+
+                showMessage('截图生成成功！', 'success');
+
+            } catch (err) {
+                showMessage('请求失败: ' + err.message, 'error');
+                document.getElementById('previewArea').innerHTML = '<div class="preview-placeholder"><p>生成失败，请重试</p></div>';
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // 页面加载时更新分享链接
+        window.onload = function() {
+            updateShareLink();
+        };
+    </script>
+</body>
+</html>
